@@ -68,7 +68,11 @@ jobs:
           ls "$SDK_ROOT/platforms"
 
       - name: Compilar APK (debug)
-        run: buildozer android debug 2>&1 | tee build.log
+        shell: bash
+        run: |
+          set -o pipefail
+          buildozer android debug 2>&1 | tee build.log
+          ls -la bin/*.apk
 
       - name: Resumen del error
         if: failure()
