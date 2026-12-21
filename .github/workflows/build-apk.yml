@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+env:
+  SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
+
 jobs:
   apk:
     runs-on: ubuntu-22.04
@@ -26,20 +29,6 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
             libffi-dev libssl-dev build-essential ccache
 
-      # El aidl de build-tools 35 o mayor rechaza "--version" y Buildozer
-      # lo interpreta como error. Se deja solo build-tools 34.0.0.
-      - name: Fijar build-tools 34.0.0
-        run: |
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          if [ ! -d "$SDK/build-tools/34.0.0" ]; then
-            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" || true
-          fi
-          for d in "$SDK"/build-tools/3[5-9]* "$SDK"/build-tools/[4-9]*; do
-            [ -d "$d" ] && sudo rm -rf "$d"
-          done
-          echo "build-tools que quedan:"
-          ls "$SDK/build-tools"
-
       - name: Instalar Buildozer
         run: |
           python -m pip install --upgrade pip
@@ -48,10 +37,29 @@ jobs:
       - name: Cache de Buildozer
         uses: actions/cache@v4
         with:
-          path: |
-            .buildozer
-            ~/.buildozer
-          key: buildozer-${{ hashFiles('buildozer.spec') }}
+          path: ~/.buildozer
+          key: buildozer-v2-${{ hashFiles('buildozer.spec') }}
+
+      # Buildozer instala por su cuenta las build-tools MAS NUEVAS (incluso
+      # versiones de prueba) y su comprobacion de aidl falla con ellas.
+      # Aqui se baja el SDK/NDK sin actualizar nada, se instalan a mano las
+      # build-tools 34.0.0 y despues se compila.
+      - name: Activar android.skip_update
+        run: sed -i 's/^android.skip_update = False/android.skip_update = True/' buildozer.spec
+
+      - name: Descargar SDK y NDK (este paso puede terminar con error y es normal)
+        run: buildozer -v android debug || true
+
+      - name: Instalar build-tools 34.0.0 y plataforma android-34
+        run: |
+          SDKM="$SDK_ROOT/tools/bin/sdkmanager"
+          ls -la "$SDK_ROOT" || true
+          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          yes | "$SDKM" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;34.0.0" "platforms;android-34" || true
+          test -d "$SDK_ROOT/build-tools/34.0.0"
+          find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 ! -name 34.0.0 -exec rm -rf {} +
+          echo "build-tools instaladas:"; ls "$SDK_ROOT/build-tools"
+          ls "$SDK_ROOT/build-tools/34.0.0/aidl"
 
       - name: Compilar APK (debug)
         run: buildozer -v android debug
