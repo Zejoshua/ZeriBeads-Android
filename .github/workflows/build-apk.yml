@@ -34,6 +34,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer "cython<3" virtualenv
 
+      # Buildozer consulta "sdkmanager --list" por internet en cada compilacion y
+      # ahi se cae con el sdkmanager viejo que trae. Como ya se instalan a mano
+      # las build-tools 34.0.0, se quita esa consulta.
+      - name: Parchear Buildozer (sin consulta de build-tools)
+        run: |
+          F=$(python -c "import buildozer.targets.android as a; print(a.__file__)")
+          sed -i "s/available_v_build_tools = self._android_list_build_tools_versions()/available_v_build_tools = [self._read_version_subdir(self.android_sdk_dir, 'build-tools')]/" "$F"
+          grep -n "available_v_build_tools = " "$F"
+          grep -q "available_v_build_tools = \[self._read_version_subdir" "$F"
+
       - name: Cache de Buildozer
         uses: actions/cache@v4
         with:
