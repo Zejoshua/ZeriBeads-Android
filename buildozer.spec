@@ -1,0 +1,31 @@
+[app]
+title = ZeriBeads Maker
+package.name = zeribeadsmaker
+package.domain = org.zeribeads
+
+source.dir = .
+source.include_exts = py,png,jpg,json,gpl,ttf
+source.include_patterns = Tableros/*.json
+source.exclude_dirs = bin, .buildozer, .github, __pycache__
+
+version = 0.1.0
+
+# Sin OpenCV: todo corre con numpy + Pillow (cv2_shim.py reemplaza lo que se usaba)
+requirements = python3,kivy==2.3.0,numpy,pillow,pyjnius,android,androidstorage4kivy
+
+icon.filename = %(source.dir)s/ZeriBeads_maker.png
+orientation = portrait
+fullscreen = 0
+
+# Escribir en la galería solo hace falta en Android 9 o menor (en 10+ se usa MediaStore).
+android.permissions = (name=android.permission.WRITE_EXTERNAL_STORAGE;maxSdkVersion=28)
+
+android.api = 34
+android.minapi = 24
+android.archs = arm64-v8a, armeabi-v7a
+android.accept_sdk_license = True
+android.allow_backup = True
+
+[buildozer]
+log_level = 2
+warn_on_root = 1
